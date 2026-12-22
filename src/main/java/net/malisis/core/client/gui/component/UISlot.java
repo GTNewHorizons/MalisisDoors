@@ -30,6 +30,7 @@ import net.malisis.core.util.MouseButton;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumChatFormatting;
 
@@ -254,13 +255,39 @@ public class UISlot extends UIComponent<UISlot> {
         return true;
     }
 
+    private static boolean matchesDropKey(KeyBinding drop, int keyCode) {
+        if (keyCode == Keyboard.KEY_NONE) return false;
+        int boundKey = drop.getKeyCode();
+        if (boundKey != Keyboard.KEY_NONE) return keyCode == boundKey;
+        if (!GuiScreen.isShiftKeyDown() || GuiScreen.isCtrlKeyDown()
+            || Keyboard.isKeyDown(Keyboard.KEY_LMENU)
+            || Keyboard.isKeyDown(Keyboard.KEY_RMENU)) return false;
+
+        // Controlling hides plain Drop when another binding uses Shift with the same key.
+        try {
+            Class<?> type = drop.getClass();
+            if ((int) type.getMethod("controlling$getRawKeyCode")
+                .invoke(drop) != keyCode) return false;
+            Enum<?> modifier = (Enum<?>) type.getMethod("controlling$getKeyModifier")
+                .invoke(drop);
+            if (!"NONE".equals(modifier.name())) return false;
+            Object context = type.getMethod("controlling$getConflictContext")
+                .invoke(drop);
+            return (boolean) Class.forName("com.blamejared.controlling.api.IKeyConflictContext")
+                .getMethod("isActive")
+                .invoke(context);
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
+    }
+
     @Override
     public boolean onKeyTyped(char keyChar, int keyCode) {
         if (!isHovered() || MalisisGui.isGuiCloseKey(keyCode)) return super.onKeyTyped(keyChar, keyCode);
 
         ActionType action = null;
         int code = keyCode;
-        if (keyCode == Minecraft.getMinecraft().gameSettings.keyBindDrop.getKeyCode())
+        if (matchesDropKey(Minecraft.getMinecraft().gameSettings.keyBindDrop, keyCode))
             action = GuiScreen.isShiftKeyDown() ? ActionType.DROP_SLOT_STACK : ActionType.DROP_SLOT_ONE;
 
         if (keyCode == Minecraft.getMinecraft().gameSettings.keyBindPickBlock.getKeyCode())
