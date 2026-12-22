@@ -30,6 +30,7 @@ import net.malisis.core.util.MouseButton;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumChatFormatting;
 
@@ -260,7 +261,8 @@ public class UISlot extends UIComponent<UISlot> {
 
         ActionType action = null;
         int code = keyCode;
-        if (keyCode == Minecraft.getMinecraft().gameSettings.keyBindDrop.getKeyCode())
+        final KeyBinding drop = Minecraft.getMinecraft().gameSettings.keyBindDrop;
+        if (keyCode != Keyboard.KEY_NONE && keyCode == drop.keyCode)
             action = GuiScreen.isShiftKeyDown() ? ActionType.DROP_SLOT_STACK : ActionType.DROP_SLOT_ONE;
 
         if (keyCode == Minecraft.getMinecraft().gameSettings.keyBindPickBlock.getKeyCode())
