@@ -16,6 +16,7 @@ package net.malisis.doors.gui;
 import net.malisis.core.client.gui.Anchor;
 import net.malisis.core.client.gui.MalisisGui;
 import net.malisis.core.client.gui.component.container.UIWindow;
+import net.malisis.doors.door.DoorState;
 import net.malisis.doors.door.tileentity.DoorTileEntity;
 import net.malisis.doors.network.DigicodeMessage;
 
@@ -29,17 +30,14 @@ public class DigicodeGui extends MalisisGui {
 
     DoorTileEntity te;
     Digicode digicode;
-    String expected;
 
     public DigicodeGui(DoorTileEntity te) {
         this.te = te;
-        expected = te.getDescriptor()
-            .getCode();
     }
 
     @Override
     public void construct() {
-        digicode = new Digicode(this, expected).setAnchor(Anchor.MIDDLE | Anchor.CENTER)
+        digicode = new Digicode(this, te).setAnchor(Anchor.MIDDLE | Anchor.CENTER)
             .register(this);
 
         UIWindow window = new UIWindow(this, digicode.getWidth() + 20, digicode.getHeight() + 20);
@@ -55,10 +53,13 @@ public class DigicodeGui extends MalisisGui {
         super.keyTyped(keyChar, keyCode);
 
         if (keyCode == Keyboard.KEY_RETURN || keyCode == Keyboard.KEY_NUMPADENTER) {
-            if (digicode.isValidCode()) {
-                close();
-                DigicodeMessage.send(te);
-            }
+            DigicodeMessage.send(te, digicode.getEnteredCode());
         }
+    }
+
+    @Override
+    public void updateScreen() {
+        super.updateScreen();
+        if (te.getState() == DoorState.OPENING || te.getState() == DoorState.OPENED) close();
     }
 }
