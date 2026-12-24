@@ -198,8 +198,7 @@ public class Door extends BlockDoor implements ITileEntityProvider, IBoundingBox
 
         if (te.getDescriptor() == null) return true;
 
-        if (te.getDescriptor()
-            .hasCode() && !te.isOpened()) {
+        if (te.hasCode() && !te.isOpened()) {
             if (world.isRemote) new DigicodeGui(te).display();
             return true;
         }

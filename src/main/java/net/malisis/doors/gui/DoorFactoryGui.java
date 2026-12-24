@@ -328,7 +328,7 @@ public class DoorFactoryGui extends MalisisGui {
 
     @Subscribe
     public void onCreateDoor(UIButton.ClickEvent event) {
-        DoorFactoryMessage.sendCreateDoor(tileEntity);
+        DoorFactoryMessage.sendCreateDoor();
     }
 
     @Subscribe
