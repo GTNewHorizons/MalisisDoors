@@ -9,7 +9,9 @@ import net.malisis.doors.renderer.CustomDoorBoundingBoxRenderer;
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.play.client.C09PacketHeldItemChange;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
@@ -57,14 +59,14 @@ public class DoorEventHandlerClient {
             TileEntity tileEntity = getTileEntityLookingAt(player);
             if (tileEntity instanceof MultiTile multiTile && Keyboard.isKeyDown(Keyboard.KEY_LCONTROL)) {
                 ItemStack heldStack = player.getHeldItem();
-                if (heldStack == null) return;
+                if (heldStack == null || Block.getBlockFromItem(heldStack.getItem()) == Blocks.air) return;
 
-                Block block = Block.getBlockFromItem(heldStack.getItem());
-                int damageValue = heldStack.getItemDamage();
-                if (block != null) {
-                    event.setCanceled(true);
-                    FrameUpdateMessage.SendFrameUpdateMessage(multiTile, block, damageValue);
-                }
+                event.setCanceled(true);
+                // This runs before vanilla sends a slot change from the same tick
+                Minecraft.getMinecraft()
+                    .getNetHandler()
+                    .addToSendQueue(new C09PacketHeldItemChange(player.inventory.currentItem));
+                FrameUpdateMessage.SendFrameUpdateMessage(multiTile);
             }
         }
     }

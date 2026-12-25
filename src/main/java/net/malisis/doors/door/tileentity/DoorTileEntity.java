@@ -49,6 +49,8 @@ public class DoorTileEntity extends TileEntity {
     protected boolean moving;
     protected boolean centered = false;
     private int lastLightOpacity = -1;
+    /** Client only, the code itself isn't sent */
+    private boolean locked;
 
     // #region Getter/Setter
     public DoorDescriptor getDescriptor() {
@@ -62,6 +64,10 @@ public class DoorTileEntity extends TileEntity {
 
     public void setDescriptor(DoorDescriptor descriptor) {
         this.descriptor = descriptor;
+    }
+
+    public boolean hasCode() {
+        return locked || getDescriptor() != null && getDescriptor().hasCode();
     }
 
     public Timer getTimer() {
@@ -319,12 +325,16 @@ public class DoorTileEntity extends TileEntity {
     public Packet getDescriptionPacket() {
         NBTTagCompound nbt = new NBTTagCompound();
         this.writeToNBT(nbt);
+        nbt.removeTag("code");
+        nbt.setBoolean("locked", hasCode());
         return new S35PacketUpdateTileEntity(this.xCoord, this.yCoord, this.zCoord, 0, nbt);
     }
 
     @Override
     public void onDataPacket(NetworkManager net, S35PacketUpdateTileEntity packet) {
         this.readFromNBT(packet.func_148857_g());
+        locked = packet.func_148857_g()
+            .getBoolean("locked");
     }
 
     // #end NBT/Network

@@ -13,11 +13,10 @@
 
 package net.malisis.doors.network;
 
+import net.malisis.core.inventory.MalisisInventoryContainer;
 import net.malisis.core.network.MalisisMessage;
-import net.malisis.core.util.TileEntityUtils;
 import net.malisis.doors.MalisisDoors;
 import net.malisis.doors.entity.VanishingDiamondTileEntity;
-import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
@@ -46,9 +45,8 @@ public class VanishingDiamondFrameMessage implements IMessageHandler<VanishingDi
 
     @Override
     public IMessage onMessage(Packet message, MessageContext ctx) {
-        World world = ctx.getServerHandler().playerEntity.worldObj;
-        VanishingDiamondTileEntity te = TileEntityUtils
-            .getTileEntity(VanishingDiamondTileEntity.class, world, message.x, message.y, message.z);
+        VanishingDiamondTileEntity te = MalisisInventoryContainer
+            .getOpenTileEntity(ctx.getServerHandler().playerEntity, VanishingDiamondTileEntity.class);
         if (te == null) return null;
 
         switch (message.type) {
@@ -65,22 +63,19 @@ public class VanishingDiamondFrameMessage implements IMessageHandler<VanishingDi
                 te.setDuration(message.time);
                 break;
         }
-        world.markBlockForUpdate(message.x, message.y, message.z);
+        te.getWorldObj()
+            .markBlockForUpdate(te.xCoord, te.yCoord, te.zCoord);
 
         return null;
     }
 
-    public static void sendConfiguration(VanishingDiamondTileEntity te, ForgeDirection facing, DataType type, int time,
-        boolean checked) {
-        Packet packet = new Packet(te.xCoord, te.yCoord, te.zCoord, type, facing, time, checked);
+    public static void sendConfiguration(ForgeDirection facing, DataType type, int time, boolean checked) {
+        Packet packet = new Packet(type, facing, time, checked);
         MalisisDoors.network.sendToServer(packet);
     }
 
     public static class Packet implements IMessage {
 
-        protected int x;
-        protected int y;
-        protected int z;
         protected DataType type;
         protected ForgeDirection facing;
         protected int time;
@@ -88,10 +83,7 @@ public class VanishingDiamondFrameMessage implements IMessageHandler<VanishingDi
 
         public Packet() {}
 
-        public Packet(int x, int y, int z, DataType type, ForgeDirection facing, int time, boolean checked) {
-            this.x = x;
-            this.y = y;
-            this.z = z;
+        public Packet(DataType type, ForgeDirection facing, int time, boolean checked) {
             this.type = type;
             this.facing = facing;
             this.time = time;
@@ -100,9 +92,6 @@ public class VanishingDiamondFrameMessage implements IMessageHandler<VanishingDi
 
         @Override
         public void fromBytes(ByteBuf buf) {
-            x = buf.readInt();
-            y = buf.readInt();
-            z = buf.readInt();
             type = DataType.values()[buf.readByte()];
             if (type != DataType.DURATION) facing = ForgeDirection.values()[buf.readByte()];
             if (type == DataType.PROPAGATION || type == DataType.INVERSED) checked = buf.readBoolean();
@@ -111,9 +100,6 @@ public class VanishingDiamondFrameMessage implements IMessageHandler<VanishingDi
 
         @Override
         public void toBytes(ByteBuf buf) {
-            buf.writeInt(x);
-            buf.writeInt(y);
-            buf.writeInt(z);
             buf.writeByte(type.ordinal());
             if (type != DataType.DURATION) buf.writeByte(facing.ordinal());
             if (type == DataType.PROPAGATION || type == DataType.INVERSED) buf.writeBoolean(checked);

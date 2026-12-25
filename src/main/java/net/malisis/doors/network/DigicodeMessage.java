@@ -13,12 +13,20 @@
 
 package net.malisis.doors.network;
 
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.concurrent.TimeUnit;
+
 import net.malisis.core.network.MalisisMessage;
+import net.malisis.core.util.TileEntityUtils;
 import net.malisis.doors.MalisisDoors;
+import net.malisis.doors.door.DoorState;
 import net.malisis.doors.door.block.Door;
 import net.malisis.doors.door.tileentity.DoorTileEntity;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.world.World;
 
+import cpw.mods.fml.common.network.ByteBufUtils;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
@@ -32,15 +40,36 @@ import io.netty.buffer.ByteBuf;
 @MalisisMessage
 public class DigicodeMessage implements IMessageHandler<DigicodeMessage.Packet, IMessage> {
 
+    /** Wait after a wrong code, so codes can't be found by trying them all */
+    private static final long WRONG_CODE_DELAY = TimeUnit.MILLISECONDS.toNanos(500);
+
+    private final Map<EntityPlayerMP, Long> lastWrongCode = new WeakHashMap<>();
+
     public DigicodeMessage() {
         MalisisDoors.network.registerMessage(this, DigicodeMessage.Packet.class, Side.SERVER);
     }
 
     @Override
     public IMessage onMessage(Packet message, MessageContext ctx) {
-        World world = ctx.getServerHandler().playerEntity.worldObj;
+        EntityPlayerMP player = ctx.getServerHandler().playerEntity;
+        if (!TileEntityUtils.isInReach(player, message.x, message.y, message.z)) return null;
+
+        World world = player.worldObj;
         DoorTileEntity te = Door.getDoor(world, message.x, message.y, message.z);
-        if (te == null) return null;
+        if (te == null || te.getDescriptor() == null) return null;
+        if (!te.getDescriptor()
+            .hasCode()) return null;
+        if (te.getState() == DoorState.OPENING || te.getState() == DoorState.OPENED) return null;
+
+        long now = System.nanoTime();
+        Long lastWrong = lastWrongCode.get(player);
+        if (lastWrong != null && now - lastWrong < WRONG_CODE_DELAY) return null;
+        if (!te.getDescriptor()
+            .getCode()
+            .equals(message.code)) {
+            lastWrongCode.put(player, now);
+            return null;
+        }
 
         te.openOrCloseDoor();
 
@@ -59,8 +88,8 @@ public class DigicodeMessage implements IMessageHandler<DigicodeMessage.Packet, 
         return null;
     }
 
-    public static void send(DoorTileEntity te) {
-        MalisisDoors.network.sendToServer(new Packet(te));
+    public static void send(DoorTileEntity te, String code) {
+        MalisisDoors.network.sendToServer(new Packet(te, code));
     }
 
     /**
@@ -70,11 +99,13 @@ public class DigicodeMessage implements IMessageHandler<DigicodeMessage.Packet, 
     public static class Packet implements IMessage {
 
         private int x, y, z;
+        private String code;
 
-        public Packet(DoorTileEntity te) {
+        public Packet(DoorTileEntity te, String code) {
             x = te.xCoord;
             y = te.yCoord;
             z = te.zCoord;
+            this.code = code;
         }
 
         public Packet() {}
@@ -84,6 +115,7 @@ public class DigicodeMessage implements IMessageHandler<DigicodeMessage.Packet, 
             x = buf.readInt();
             y = buf.readInt();
             z = buf.readInt();
+            code = ByteBufUtils.readUTF8String(buf);
         }
 
         @Override
@@ -91,6 +123,7 @@ public class DigicodeMessage implements IMessageHandler<DigicodeMessage.Packet, 
             buf.writeInt(x);
             buf.writeInt(y);
             buf.writeInt(z);
+            ByteBufUtils.writeUTF8String(buf, code);
         }
     }
 }

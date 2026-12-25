@@ -15,6 +15,7 @@ package net.malisis.core.util;
 
 import net.malisis.core.client.gui.MalisisGui;
 import net.minecraft.client.Minecraft;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.IBlockAccess;
 
@@ -70,6 +71,13 @@ public class TileEntityUtils {
             // .getSimpleName());
             return null;
         }
+    }
+
+    /**
+     * Checks whether the player is close enough to the block to use it.
+     */
+    public static boolean isInReach(EntityPlayer player, int x, int y, int z) {
+        return player.getDistanceSq(x + 0.5, y + 0.5, z + 0.5) <= 64;
     }
 
     /**

@@ -29,10 +29,12 @@ import net.malisis.core.inventory.player.PlayerInventory;
 import net.malisis.core.inventory.player.PlayerInventorySlot;
 import net.malisis.core.util.ItemUtils;
 import net.malisis.core.util.ItemUtils.ItemStacksMerger;
+import net.malisis.core.util.TileEntityUtils;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.Container;
 import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
 
 /**
  * Complete rewrite of {@link Container}.
@@ -143,6 +145,22 @@ public class MalisisInventoryContainer extends Container {
         if (nexInventoryId != 0) inventory.addOpenedContainer(this);
 
         return nexInventoryId++;
+    }
+
+    /**
+     * Gets the {@link TileEntity} whose GUI the player has open.
+     *
+     * @return null if it isn't of type <b>T</b>, is too far away or isn't in the world any more
+     */
+    public static <T extends TileEntity> T getOpenTileEntity(EntityPlayer player, Class<T> clazz) {
+        if (!(player.openContainer instanceof MalisisInventoryContainer container)) return null;
+        for (MalisisInventory inventory : container.inventories.values()) {
+            if (!clazz.isInstance(inventory.inventoryProvider)) continue;
+            T te = clazz.cast(inventory.inventoryProvider);
+            if (TileEntityUtils.isInReach(player, te.xCoord, te.yCoord, te.zCoord)
+                && player.worldObj.getTileEntity(te.xCoord, te.yCoord, te.zCoord) == te) return te;
+        }
+        return null;
     }
 
     // #region getters/setters

@@ -123,7 +123,7 @@ public class VanishingDiamondGui extends MalisisGui {
             .getData();
         int time = event.getComponent() instanceof UITextField ? NumberUtils.toInt((String) event.getNewValue()) : 0;
         boolean checked = event.getComponent() instanceof UICheckBox ? (boolean) event.getNewValue() : false;
-        VanishingDiamondFrameMessage.sendConfiguration(tileEntity, data.getLeft(), data.getRight(), time, checked);
+        VanishingDiamondFrameMessage.sendConfiguration(data.getLeft(), data.getRight(), time, checked);
     }
 
     @Override

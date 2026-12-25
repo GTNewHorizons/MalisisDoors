@@ -21,6 +21,7 @@ import net.malisis.core.client.gui.event.ComponentEvent;
 import net.malisis.core.renderer.font.FontRenderOptions;
 import net.malisis.core.renderer.font.MalisisFont;
 import net.malisis.doors.MalisisDoors;
+import net.malisis.doors.door.tileentity.DoorTileEntity;
 import net.malisis.doors.network.DigicodeMessage;
 
 import org.apache.commons.lang3.StringUtils;
@@ -35,13 +36,13 @@ import com.google.common.eventbus.Subscribe;
 public class Digicode extends UIContainer<Digicode> {
 
     private String enteredCode = "";
-    private String expectedCode = null;
+    private final DoorTileEntity door;
 
-    public Digicode(MalisisGui gui, String expected) {
+    public Digicode(MalisisGui gui, DoorTileEntity door) {
         super(gui);
 
         setSize(50, 80);
-        expectedCode = expected;
+        this.door = door;
         createButtons(gui);
     }
 
@@ -61,10 +62,6 @@ public class Digicode extends UIContainer<Digicode> {
         fireEvent(new CodeChangeEvent(this));
 
         return this;
-    }
-
-    public boolean isValidCode() {
-        return !StringUtils.isEmpty(expectedCode) && expectedCode.equals(enteredCode);
     }
 
     private void createButtons(MalisisGui gui) {
@@ -89,7 +86,7 @@ public class Digicode extends UIContainer<Digicode> {
             new UIButton(gui, "0").setSize(16, h)
                 .setPosition(17, oy + 3 * (h + 2))
                 .setName("0"));
-        if (!StringUtils.isEmpty(expectedCode)) add(
+        if (door != null) add(
             new UIButton(gui, "V").setSize(16, h)
                 .setPosition(34, oy + 3 * (h + 2))
                 .setName("V"));
@@ -141,10 +138,7 @@ public class Digicode extends UIContainer<Digicode> {
                 setEnteredCode("");
                 break;
             case "V":
-                if (isValidCode()) {
-                    getGui().close();
-                    DigicodeMessage.send(((DigicodeGui) getGui()).te);
-                }
+                DigicodeMessage.send(door, enteredCode);
                 break;
             default:
                 setEnteredCode(

@@ -13,12 +13,11 @@
 
 package net.malisis.doors.network;
 
+import net.malisis.core.inventory.MalisisInventoryContainer;
 import net.malisis.core.network.MalisisMessage;
-import net.malisis.core.util.TileEntityUtils;
 import net.malisis.doors.MalisisDoors;
 import net.malisis.doors.door.DoorRegistry;
 import net.malisis.doors.entity.DoorFactoryTileEntity;
-import net.minecraft.world.World;
 
 import cpw.mods.fml.common.network.ByteBufUtils;
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
@@ -40,9 +39,8 @@ public class DoorFactoryMessage implements IMessageHandler<DoorFactoryMessage.Pa
 
     @Override
     public IMessage onMessage(Packet message, MessageContext ctx) {
-        World world = ctx.getServerHandler().playerEntity.worldObj;
-        DoorFactoryTileEntity te = TileEntityUtils
-            .getTileEntity(DoorFactoryTileEntity.class, world, message.x, message.y, message.z);
+        DoorFactoryTileEntity te = MalisisInventoryContainer
+            .getOpenTileEntity(ctx.getServerHandler().playerEntity, DoorFactoryTileEntity.class);
         if (te == null) return null;
 
         if (message.type == Packet.TYPE_DOORINFOS) {
@@ -60,21 +58,19 @@ public class DoorFactoryMessage implements IMessageHandler<DoorFactoryMessage.Pa
     }
 
     public static void sendDoorInformations(DoorFactoryTileEntity te) {
-        Packet packet = new Packet(Packet.TYPE_DOORINFOS, te.xCoord, te.yCoord, te.zCoord);
+        Packet packet = new Packet(Packet.TYPE_DOORINFOS);
         packet.setDoorInfos(te);
         MalisisDoors.network.sendToServer(packet);
     }
 
-    public static void sendCreateDoor(DoorFactoryTileEntity te) {
-        Packet packet = new Packet(Packet.TYPE_CREATEDOOR, te.xCoord, te.yCoord, te.zCoord);
-        MalisisDoors.network.sendToServer(packet);
+    public static void sendCreateDoor() {
+        MalisisDoors.network.sendToServer(new Packet(Packet.TYPE_CREATEDOOR));
     }
 
     public static class Packet implements IMessage {
 
         private static int TYPE_DOORINFOS = 0;
         private static int TYPE_CREATEDOOR = 1;
-        private int x, y, z;
         private int type;
         private boolean isCreate;
         private String movement;
@@ -87,11 +83,8 @@ public class DoorFactoryMessage implements IMessageHandler<DoorFactoryMessage.Pa
 
         public Packet() {}
 
-        public Packet(int type, int x, int y, int z) {
+        public Packet(int type) {
             this.type = type;
-            this.x = x;
-            this.y = y;
-            this.z = z;
         }
 
         public void setDoorInfos(DoorFactoryTileEntity te) {
@@ -110,9 +103,6 @@ public class DoorFactoryMessage implements IMessageHandler<DoorFactoryMessage.Pa
 
         @Override
         public void fromBytes(ByteBuf buf) {
-            x = buf.readInt();
-            y = buf.readInt();
-            z = buf.readInt();
             type = buf.readInt();
             if (type == TYPE_DOORINFOS) {
                 isCreate = buf.readBoolean();
@@ -130,9 +120,6 @@ public class DoorFactoryMessage implements IMessageHandler<DoorFactoryMessage.Pa
 
         @Override
         public void toBytes(ByteBuf buf) {
-            buf.writeInt(x);
-            buf.writeInt(y);
-            buf.writeInt(z);
             buf.writeInt(type);
             if (type == TYPE_DOORINFOS) {
                 buf.writeBoolean(isCreate);
