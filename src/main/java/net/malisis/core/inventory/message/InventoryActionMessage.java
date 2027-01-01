@@ -18,6 +18,7 @@ import net.malisis.core.inventory.MalisisInventoryContainer;
 import net.malisis.core.inventory.MalisisInventoryContainer.ActionType;
 import net.malisis.core.network.MalisisMessage;
 import net.minecraft.client.Minecraft;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.Container;
 
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
@@ -52,10 +53,16 @@ public class InventoryActionMessage implements IMessageHandler<InventoryActionMe
     public IMessage onMessage(Packet message, MessageContext ctx) {
         if (ctx.side != Side.SERVER) return null;
 
-        Container c = ctx.getServerHandler().playerEntity.openContainer;
+        EntityPlayerMP player = ctx.getServerHandler().playerEntity;
+        Container c = player.openContainer;
         if (message.windowId != c.windowId || !(c instanceof MalisisInventoryContainer)) return null;
 
         MalisisInventoryContainer container = (MalisisInventoryContainer) c;
+        // The block may be gone by now
+        if (!container.isInWorld()) {
+            player.closeScreen();
+            return null;
+        }
         container.handleAction(message.action, message.inventoryId, message.slotNumber, message.code);
         container.detectAndSendChanges();
 

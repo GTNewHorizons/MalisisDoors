@@ -15,9 +15,13 @@ package net.malisis.core.util;
 
 import net.malisis.core.client.gui.MalisisGui;
 import net.minecraft.client.Minecraft;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.IBlockAccess;
+import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 
+import cpw.mods.fml.common.eventhandler.Event;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -70,6 +74,25 @@ public class TileEntityUtils {
             // .getSimpleName());
             return null;
         }
+    }
+
+    /**
+     * Checks whether the player is close enough to the block to use it.
+     */
+    public static boolean isInReach(EntityPlayerMP player, int x, int y, int z) {
+        double reach = Math.max(8, player.theItemInWorldManager.getBlockReachDistance() + 1);
+        return player.getDistanceSq(x + 0.5, y + 0.5, z + 0.5) <= reach * reach;
+    }
+
+    /**
+     * Same checks as a normal right click on the block.
+     */
+    public static boolean canInteract(EntityPlayerMP player, int x, int y, int z) {
+        if (!player.worldObj.canMineBlock(player, x, y, z)) return false;
+
+        PlayerInteractEvent event = ForgeEventFactory
+            .onPlayerInteract(player, PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK, x, y, z, 1, player.worldObj);
+        return !event.isCanceled() && event.useBlock != Event.Result.DENY;
     }
 
     /**

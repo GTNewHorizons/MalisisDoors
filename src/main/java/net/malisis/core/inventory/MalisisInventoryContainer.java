@@ -29,10 +29,14 @@ import net.malisis.core.inventory.player.PlayerInventory;
 import net.malisis.core.inventory.player.PlayerInventorySlot;
 import net.malisis.core.util.ItemUtils;
 import net.malisis.core.util.ItemUtils.ItemStacksMerger;
+import net.malisis.core.util.TileEntityUtils;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.Container;
 import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.World;
+import net.minecraftforge.common.ForgeHooks;
 
 /**
  * Complete rewrite of {@link Container}.
@@ -143,6 +147,34 @@ public class MalisisInventoryContainer extends Container {
         if (nexInventoryId != 0) inventory.addOpenedContainer(this);
 
         return nexInventoryId++;
+    }
+
+    /**
+     * Gets the {@link TileEntity} whose GUI the player has open.
+     *
+     * @return null if it isn't of type <b>T</b> or the player can't use it any more
+     */
+    public static <T extends TileEntity> T getOpenTileEntity(EntityPlayerMP player, Class<T> clazz) {
+        if (!(player.openContainer instanceof MalisisInventoryContainer container)) return null;
+        // Also asks other mods, some let players use blocks from any distance
+        if (!ForgeHooks.canInteractWith(player, container) || !container.isInWorld()) return null;
+        for (MalisisInventory inventory : container.inventories.values()) {
+            if (clazz.isInstance(inventory.inventoryProvider)) return clazz.cast(inventory.inventoryProvider);
+        }
+        return null;
+    }
+
+    /**
+     * Checks that the open block is still there and loaded.
+     */
+    public boolean isInWorld() {
+        for (MalisisInventory inventory : inventories.values()) {
+            if (!(inventory.inventoryProvider instanceof TileEntity te)) continue;
+            World world = te.getWorldObj();
+            if (!world.blockExists(te.xCoord, te.yCoord, te.zCoord)) return false;
+            if (world.getTileEntity(te.xCoord, te.yCoord, te.zCoord) != te) return false;
+        }
+        return true;
     }
 
     // #region getters/setters
@@ -764,13 +796,19 @@ public class MalisisInventoryContainer extends Container {
      */
 
     /**
-     * Can interact with.
+     * Checks that the open block is still there and close enough. The server closes the GUI once it isn't.
      *
-     * @param var1 the var1
-     * @return true, if successful
+     * @param player the player
+     * @return true, if the player can still use it
      */
     @Override
-    public boolean canInteractWith(EntityPlayer var1) {
-        return true;
+    public boolean canInteractWith(EntityPlayer player) {
+        if (!(player instanceof EntityPlayerMP playerMP)) return true;
+        for (MalisisInventory inventory : inventories.values()) {
+            if (!(inventory.inventoryProvider instanceof TileEntity te)) continue;
+            if (te.getWorldObj() != player.worldObj) return false;
+            if (!TileEntityUtils.isInReach(playerMP, te.xCoord, te.yCoord, te.zCoord)) return false;
+        }
+        return isInWorld();
     }
 }
