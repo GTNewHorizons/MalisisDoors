@@ -75,6 +75,7 @@ import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemDye;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.oredict.OreDictionary;
 import net.minecraftforge.oredict.ShapedOreRecipe;
 
 import cpw.mods.fml.common.registry.GameRegistry;
@@ -171,6 +172,9 @@ public class Registers {
         desc = new WoodDoor("door_spruce", 1).register();
         doorSpruce = desc.getBlock();
         doorSpruceItem = desc.getItem();
+
+        for (Item door : new Item[] { doorAcaciaItem, doorBirchItem, doorDarkOakItem, doorJungleItem, doorSpruceItem })
+            OreDictionary.registerOre("doorWood", door);
     }
 
     private static void registerDoors() {
