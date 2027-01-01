@@ -192,9 +192,10 @@ public class BigDoorTileEntity extends MultiTile implements IMultiBlock {
 
     @Override
     public AxisAlignedBB getRenderBoundingBox() {
-        return ((BigDoor) getBlockType())
-            .getBoundingBox(getWorldObj(), xCoord, yCoord, zCoord, BoundingBoxType.RENDER)[0]
-                .offset(xCoord, yCoord, zCoord);
+        // The renderer can still ask for this just after the door is removed, when the block is already air.
+        if (!(getBlockType() instanceof BigDoor door)) return super.getRenderBoundingBox();
+        return door.getBoundingBox(getWorldObj(), xCoord, yCoord, zCoord, BoundingBoxType.RENDER)[0]
+            .offset(xCoord, yCoord, zCoord);
     }
 
     @Override
